@@ -38,8 +38,8 @@ cols = [
     "beta_cmc_multitaper",
 ]
 ref = pd.DataFrame(
-    product(cols, ["ASC", "DESC"], ["Middle-Early", "Late-Middle", "Late-Early"]),
-    columns=["column", "phase_short", "comparison"],
+    product(["ASC", "DESC"], cols, ["Middle-Early", "Late-Middle", "Late-Early"]),
+    columns=["phase_short", "column", "comparison"],
 )
 for k in [R, A, E, RC, AC]:
     df[k + "_pct"] = 100 * df[k] / df[D]

@@ -11,6 +11,8 @@ python -m pip install -r requirements.txt
 python analysis/contrasts.py
 python analysis/cmc.py
 python analysis/decoding.py --jobs 4
+python analysis/compare_models.py --jobs 4
+python analysis/model_statistics.py
 ```
 
 Each command writes CSV files to `results/`. Use `--out PATH` for a different directory. The decoding script includes a full grid search and 199 draws per null condition. Set `--jobs 1` to reduce memory use. For a shorter check use `--draws 0 --out check` to omit null features. Keep the original row order to reproduce the random draws.
@@ -56,6 +58,16 @@ The row key in [half_cycle_features.csv](features/half_cycle_features.csv) consi
 - **Weighting.** Pooled scores use half-cycles. For participant-equal RMSE, average squared errors within trials, average trial MSEs per participant, take square roots, then average across participants. The paired statistic is RMSE(X) minus RMSE(X+Y). Positive values favor adding Y. Sign-test probabilities are Holm-adjusted over the two directions.
 - **Controls.** With the observed X+Y hyperparameters fixed, refit each model using either Y shuffled within trial and direction or an AR(1) input calibrated on the training fold. The permutation analysis averages all within-trial donor values for each row. Positive signed changes indicate increased MAE. Absolute changes measure sensitivity. Observed intervals use a participant bootstrap. Null intervals are empirical quantiles across draws.
 
+## Three-model comparison
+
+Run `compare_models.py` followed by `model_statistics.py` with the same output directory. The first script trains polynomial ridge regression, RBF-SVR and ExtraTrees on X+Y with identical participant holds and five inner folds. It saves 2,184 predictions for Table 4 and Figure 10 in `model_predictions.csv` and 138 selected settings in `model_parameters.csv`. The ExtraTrees seed is 20260918. The second script produces the following files.
+
+- `model_intervals.csv` gives the pooled metrics and participant bootstrap intervals for Table S10.
+- `model_friedman.csv` reports direction-specific Friedman tests of participant-level RMSE.
+- `model_pairs.csv` gives Table S11. Differences are first model minus second. Wins count participants with lower RMSE for the first model. Exact sign tests omit ties and use Holm adjustment over the six comparisons.
+
+The 20,000 paired draws (seed 20261215) retain all trials and both directions for each sampled participant. Percentile intervals are pointwise and conditional on the original out-of-fold predictions. They quantify variation in participant composition with fitted models held fixed. The training sets overlap across outer folds. Interpret these comparisons as descriptive evidence about this cohort.
+
 ## Scope
 
-This release contains derived features and analysis code only. It excludes continuous recordings and the full signal processing database. The three commands above start at the feature level. The optional `cmc.py --signals PATH` step requires aligned 1 kHz half-cycle arrays (processed C3 and full-wave rectified EMG) from continuous EEG and EMG. Each NPZ must contain one-dimensional arrays named `eeg` and `emg` with the same length, using filenames such as `P01_T01_ASC_1.npz`. These arrays are outside this release. The feature table alone cannot regenerate the shifted-EMG surrogate distribution.
+This release contains derived features and analysis code only. It excludes continuous recordings and the full signal processing database. The commands above start at the feature level. The optional `cmc.py --signals PATH` step requires aligned 1 kHz half-cycle arrays (processed C3 and full-wave rectified EMG) from continuous EEG and EMG. Each NPZ must contain one-dimensional arrays named `eeg` and `emg` with the same length, using filenames such as `P01_T01_ASC_1.npz`. These arrays are outside this release. The feature table alone cannot regenerate the shifted-EMG surrogate distribution.

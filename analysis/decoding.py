@@ -151,7 +151,10 @@ def metrics(frame):
     p = frame.Z_hat.to_numpy()
     err = p - y
     scale = np.sum((y - y.mean()) ** 2)
-    rank = spearmanr(y, p).statistic if np.ptp(p) > 0 and np.ptp(y) > 0 else np.nan
+    # Z and the training-mean baseline are on the unit scale. Roundoff
+    # between folds must not turn a constant into distinct ranks.
+    tol = 32 * np.finfo(float).eps
+    rank = spearmanr(y, p).statistic if np.ptp(p) > tol and np.ptp(y) > tol else np.nan
     return {
         "halfcycles": len(y),
         "MAE": np.mean(abs(err)),
